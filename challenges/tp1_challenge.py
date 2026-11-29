@@ -1,7 +1,6 @@
-from caesar import decrypt as caesar_decrypt
-from substitution import decrypt as substitution_decrypt
-from transposition import decrypt as transposition_decrypt
-
+from ciphers.caesar import decrypt as caesar_decrypt
+from ciphers.substitution import decrypt as substitution_decrypt
+from ciphers.transposition import decrypt as transposition_decrypt
 
 CIPHERTEXT = "RLQLOLCLZSQB"
 
