@@ -22,9 +22,19 @@ from ciphers.vigenere import (
 from crackers.vigenere_cracker import (
     recover_key,
     recover_key_improved,
-    test_key_lengths
+    detect_key_length
 )
 
+from utils.text_normalizer import normalize_text
+
+from ciphers import rsa_toy as rsa
+
+from utils.hashing import (
+    sha256_texte,
+    sha256_fichier,
+    comparer_fichiers,
+    bruteforce_mot_de_passe
+)
 
 ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
@@ -32,6 +42,11 @@ ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 # ==========================================
 # INPUT VALIDATION
 # ==========================================
+
+def to_letters(text):
+    """Majuscules, sans accents, uniquement A-Z (TP1)."""
+    return "".join(c for c in normalize_text(text) if c in ALPHABET)
+
 
 def validate_message(message):
 
@@ -95,28 +110,210 @@ def automatic_key_length_interface():
 
     try:
 
-        candidates = test_key_lengths(ciphertext, 2, 10)
+        result = detect_key_length(ciphertext, 2, 10)
 
-        print("\n========== AUTOMATIC KEY-LENGTH ANALYSIS ==========")
+        key_length = result["key_length"]
+        key = result["key"]
 
-        for candidate in candidates:
+        plaintext = vigenere_decrypt(ciphertext, key)
 
-            length = candidate["length"]
-            key = candidate["key"]
+        print("\n========== AUTOMATIC KEY DETECTION ==========")
 
-            plaintext = vigenere_decrypt(ciphertext, key)
+        print("Detected key length:", key_length)
+        print("Recovered key:", key)
+        print("Decrypted message:")
+        print(plaintext)
 
-            print("\n--------------------------------")
-            print("Key length:", length)
-            print("Recovered key:", key)
-            print("Decrypted message:", plaintext)
+        print("\n========== STATISTICAL ANALYSIS ==========")
 
-        print("\n================================")
-        print("Analysis completed.")
+        for candidate in result["candidates"]:
 
-    except ValueError as error:
+            print(
+                f"Candidate length: {candidate['length']} | "
+                f"Key: {candidate['key']} | "
+                f"Reduced key: {candidate['reduced_key']} | "
+                f"IC: {candidate['ic']:.5f}"
+            )
+
+        print("\nAnalysis completed.")
+
+    except (ValueError, TypeError) as error:
 
         print("Error:", error)
+# ==========================================
+# TP3 : RSA (TOY VERSION)
+# ==========================================
+
+def rsa_keys_interface():
+
+    try:
+
+        p = int(input("Enter prime p: "))
+        q = int(input("Enter prime q: "))
+        e = int(input("Enter public exponent e: "))
+
+        n, phi, d = rsa.generer_cles(p, q, e)
+
+        print("\n========== RSA KEYS ==========")
+
+        print(f"n = p x q = {n}")
+        print(f"phi = (p-1)(q-1) = {phi}")
+        print(f"d = {d}   (e x d mod phi = 1)")
+        print(f"Public key : (n, e) = ({n}, {e})")
+        print(f"Private key: (n, d) = ({n}, {d})")
+
+    except (ValueError, TypeError) as error:
+
+        print("Error:", error)
+
+
+def rsa_crypt_interface():
+
+    print("\n1. Encrypt")
+    print("2. Decrypt")
+
+    operation = input("Choose an operation: ").strip()
+
+    if operation not in ["1", "2"]:
+
+        print("Invalid operation.")
+        return
+
+    print("\n1. Word (A=0 ... Z=25, one number per letter)")
+    print("2. Numbers")
+
+    kind = input("Choose the content type: ").strip()
+
+    if kind not in ["1", "2"]:
+
+        print("Invalid content type.")
+        return
+
+    try:
+
+        n = int(input("Enter n: "))
+
+        if operation == "1":
+
+            e = int(input("Enter public exponent e: "))
+
+            if kind == "1":
+
+                result = rsa.chiffrer_mot(input("Enter word: "), e, n)
+
+            else:
+
+                numbers = rsa.parser_nombres(input("Enter numbers: "))
+                result = rsa.chiffrer_nombres(numbers, e, n)
+
+            print("\nEncrypted:", " ".join(map(str, result)))
+
+        else:
+
+            d = int(input("Enter private exponent d: "))
+            numbers = rsa.parser_nombres(
+                input("Enter encrypted numbers: ")
+            )
+
+            if kind == "1":
+
+                print("\nDecrypted word:", rsa.dechiffrer_mot(numbers, d, n))
+
+            else:
+
+                result = rsa.dechiffrer_nombres(numbers, d, n)
+                print("\nDecrypted:", " ".join(map(str, result)))
+
+    except (ValueError, TypeError) as error:
+
+        print("Error:", error)
+
+
+def rsa_break_interface():
+
+    try:
+
+        n = int(input("Enter n (public key): "))
+        e = int(input("Enter e (public key): "))
+
+        p, q, phi, d = rsa.retrouver_cle_privee(n, e)
+
+        print("\n========== RSA BREAK ==========")
+
+        print(f"n = {p} x {q}")
+        print(f"phi = {phi}")
+        print(f"d = {d}")
+
+        text = input("\nEncrypted numbers (empty to skip): ").strip()
+
+        if text:
+
+            numbers = rsa.parser_nombres(text)
+            print("Decrypted word:", rsa.dechiffrer_mot(numbers, d, n))
+
+    except (ValueError, TypeError) as error:
+
+        print("Error:", error)
+
+
+# ==========================================
+# TP3 : SHA-256
+# ==========================================
+
+def sha256_interface():
+
+    print("\n1. Hash a text")
+    print("2. Hash a file")
+    print("3. Compare two files")
+
+    operation = input("Choose an operation: ").strip()
+
+    try:
+
+        if operation == "1":
+
+            print("SHA-256:", sha256_texte(input("Enter text: ")))
+
+        elif operation == "2":
+
+            path = input("Enter file path: ").strip().strip('"')
+            print("SHA-256:", sha256_fichier(path))
+
+        elif operation == "3":
+
+            first = input("Enter first file path: ").strip().strip('"')
+            second = input("Enter second file path: ").strip().strip('"')
+
+            same, h1, h2 = comparer_fichiers(first, second)
+
+            print("File 1:", h1)
+            print("File 2:", h2)
+            print("Result:", "identical" if same else "modified (different)")
+
+        else:
+
+            print("Invalid operation.")
+
+    except OSError as error:
+
+        print("Error:", error)
+
+
+def password_bruteforce_interface():
+
+    target = input("Enter the target SHA-256 hash: ").strip()
+
+    print("Testing AAAA ... ZZZZ (456976 candidates)...")
+
+    word = bruteforce_mot_de_passe(target)
+
+    if word:
+
+        print("Password found:", word)
+
+    else:
+
+        print("No 4-letter uppercase password matches this hash.")
 
 
 # ==========================================
@@ -134,6 +331,11 @@ def main():
         print("4. Vigenere Cipher")
         print("5. Vigenere Cracker")
         print("6. Vigenere Automatic Key-Length Detection")
+        print("7. RSA key generation")
+        print("8. RSA encrypt / decrypt")
+        print("9. RSA break (factor n)")
+        print("10. SHA-256 (text, file, comparison)")
+        print("11. SHA-256 password brute force")
         print("0. Exit")
 
         choice = input("\nChoose a cipher: ").strip()
@@ -143,7 +345,7 @@ def main():
             print("Goodbye!")
             break
 
-        if choice not in ["1", "2", "3", "4", "5", "6"]:
+        if choice not in [str(i) for i in range(1, 12)]:
 
             print("Invalid choice.")
             continue
@@ -164,6 +366,23 @@ def main():
         if choice == "6":
 
             automatic_key_length_interface()
+            continue
+
+        # ==================================
+        # TP3 : RSA AND SHA-256
+        # ==================================
+
+        tp3 = {
+            "7": rsa_keys_interface,
+            "8": rsa_crypt_interface,
+            "9": rsa_break_interface,
+            "10": sha256_interface,
+            "11": password_bruteforce_interface,
+        }
+
+        if choice in tp3:
+
+            tp3[choice]()
             continue
 
         # ==================================
@@ -194,7 +413,7 @@ def main():
                 print("Brute force is only available for Caesar.")
                 continue
 
-            message = input("Enter ciphertext: ").strip()
+            message = to_letters(input("Enter ciphertext: "))
 
             try:
 
@@ -220,6 +439,7 @@ def main():
 
             if choice != "4":
 
+                message = to_letters(message)
                 validate_message(message)
 
             # ==================================

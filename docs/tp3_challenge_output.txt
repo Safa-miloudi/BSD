@@ -1,0 +1,7 @@
+--- Flag RSA (cle privee connue) ---
+BSD{VGSGXKTX}
+--- Flag casse RSA (cle publique seule) ---
+p=151 q=181 phi=27000 d=14087
+BSD{USEDFKWT}
+--- Bonus mot de passe (brute force SHA-256) ---
+BSD{RQYK}

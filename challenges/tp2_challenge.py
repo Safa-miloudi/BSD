@@ -2,7 +2,7 @@ from ciphers.vigenere import decrypt
 from crackers.vigenere_cracker import (
     recover_key,
     recover_key_improved,
-    test_key_lengths
+    detect_key_length
 )
 
 
@@ -164,26 +164,33 @@ def challenge_bonus():
     AIFP BI RWNLRW'DN EQWNF NJ CMG ME MWR-MFON.
     """
 
-    # Test possible key lengths from 2 to 10
-    results = test_key_lengths(ciphertext, 2, 10)
+        # Automatic key-length detection
+    result = detect_key_length(ciphertext, 2, 10)
 
-    print("\n--- Testing key lengths from 2 to 10 ---")
+    key_length = result["key_length"]
+    key = result["key"]
 
-    for result in results:
+    plaintext = decrypt(ciphertext, key)
 
-        key_length = result["length"]
-        key = result["key"]
+    print("\n--- Automatic key detection ---")
+    print("Detected key length:", key_length)
+    print("Recovered key:", key)
+    print("Detected from candidate:", result["detected_from"])
 
-        plaintext = decrypt(ciphertext.upper(), key)
+    print("\n--- IC candidates ---")
 
-        print("\nKey length:", key_length)
-        print("Recovered key:", key)
-        print("Decrypted text:")
-        print(plaintext)
-        print("-" * 60)
+    for candidate in result["candidates"]:
+        print(
+            f"Length: {candidate['length']} | "
+            f"Key: {candidate['key']} | "
+            f"Reduced key: {candidate['reduced_key']} | "
+            f"IC: {candidate['ic']:.5f}"
+        )
 
-        if key_length == 4:
-            print("BONUS FLAG: " + key)
+    print("\n--- Decrypted plaintext ---")
+    print(plaintext)
+
+    print("\nBONUS FLAG: " + key)
 
 
 # ==========================================

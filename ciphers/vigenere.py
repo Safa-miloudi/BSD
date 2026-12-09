@@ -1,9 +1,34 @@
+from utils.text_normalizer import normalize_text
+
 ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
 
-def encrypt(message, key):
+def validate_key(key):
+    """Normalize and validate a Vigenere key."""
 
-    result = ""
+    if not isinstance(key, str):
+        raise TypeError("Key must be a string.")
+
+    key = normalize_text(key)
+
+    if not key:
+        raise ValueError("Key cannot be empty.")
+
+    if any(letter not in ALPHABET for letter in key):
+        raise ValueError(
+            "Key must contain only alphabetic letters (A-Z)."
+        )
+
+    return key
+
+
+def encrypt(message, key):
+    """Encrypt a message using the Vigenere cipher."""
+
+    message = normalize_text(message)
+    key = validate_key(key)
+
+    result = []
     key_position = 0
 
     for letter in message:
@@ -17,19 +42,23 @@ def encrypt(message, key):
 
             new_position = (message_position + key_value) % 26
 
-            result += ALPHABET[new_position]
+            result.append(ALPHABET[new_position])
 
             key_position += 1
 
         else:
-            result += letter
+            result.append(letter)
 
-    return result
+    return "".join(result)
 
 
 def decrypt(message, key):
+    """Decrypt a message using the Vigenere cipher."""
 
-    result = ""
+    message = normalize_text(message)
+    key = validate_key(key)
+
+    result = []
     key_position = 0
 
     for letter in message:
@@ -43,11 +72,11 @@ def decrypt(message, key):
 
             new_position = (message_position - key_value) % 26
 
-            result += ALPHABET[new_position]
+            result.append(ALPHABET[new_position])
 
             key_position += 1
 
         else:
-            result += letter
+            result.append(letter)
 
-    return result
+    return "".join(result)
