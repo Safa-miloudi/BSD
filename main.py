@@ -144,12 +144,47 @@ def automatic_key_length_interface():
 # TP3 : RSA (TOY VERSION)
 # ==========================================
 
+def show_suggestions(name, values, note=""):
+
+    if not values:
+
+        return
+
+    shown = ", ".join(str(v) for v in values[:30])
+    more = " ..." if len(values) > 30 else ""
+
+    print(f"\nValid values for {name} {note}".rstrip())
+    print(f"{shown}{more}")
+
+    if len(values) > 30:
+
+        print(f"({len(values)} possible values in total)")
+
+
 def rsa_keys_interface():
 
     try:
 
-        p = int(input("Enter prime p: "))
-        q = int(input("Enter prime q: "))
+        first = input("Enter prime p (leave empty to choose q first): ").strip()
+
+        if first:
+
+            p = int(first)
+            show_suggestions("q", rsa.partenaires_valides(p))
+            q = int(input("Enter prime q: "))
+
+        else:
+
+            q = int(input("Enter prime q: "))
+            show_suggestions("p", rsa.partenaires_valides(q))
+            p = int(input("Enter prime p: "))
+
+        if rsa.est_premier(p) and rsa.est_premier(q) and p != q:
+
+            phi_value = (p - 1) * (q - 1)
+            show_suggestions("e", rsa.exposants_valides(phi_value, 30),
+                             f"(phi = {phi_value}, first values)")
+
         e = int(input("Enter public exponent e: "))
 
         n, phi, d = rsa.generer_cles(p, q, e)

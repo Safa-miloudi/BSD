@@ -222,3 +222,51 @@ def casser_rsa(n, e, nombres):
     p, q, phi, d = retrouver_cle_privee(n, e)
     return {"p": p, "q": q, "phi": phi, "d": d,
             "mot": dechiffrer_mot(nombres, d, n)}
+
+
+# ==========================================
+# AIDE AU CHOIX DES PARAMETRES (p, q, e)
+# ==========================================
+
+PHI_MAX_DEFAUT = 5_000_000      # au-delà, la recherche de d par essais est trop lente
+
+
+def pgcd(a, b):
+    """Algorithme d'Euclide."""
+    while b:
+        a, b = b, a % b
+    return a
+
+
+def premiers_jusqu_a(limite):
+    """Liste des nombres premiers <= limite (crible d'Eratosthène)."""
+    if limite < 2:
+        return []
+    crible = bytearray([1]) * (limite + 1)
+    crible[0] = crible[1] = 0
+    for i in range(2, int(limite ** 0.5) + 1):
+        if crible[i]:
+            crible[i * i::i] = bytearray(len(range(i * i, limite + 1, i)))
+    return [i for i, v in enumerate(crible) if v]
+
+
+def partenaires_valides(x, phi_max=PHI_MAX_DEFAUT):
+    """Tous les nombres premiers y (y != x) qui forment avec le premier x un couple (p, q) valide :
+    n = x*y > 25 et phi = (x-1)(y-1) <= phi_max."""
+    if not est_premier(x):
+        raise ValueError(f"{x} n'est pas premier.")
+    borne = phi_max // (x - 1) + 1
+    return [y for y in premiers_jusqu_a(borne)
+            if y != x and x * y > 25 and (x - 1) * (y - 1) <= phi_max]
+
+
+def exposants_valides(phi, maximum=None):
+    """Valeurs de e (2 <= e < phi) sans diviseur commun avec phi, par ordre croissant.
+    S'arrête après `maximum` valeurs si ce paramètre est donné."""
+    res = []
+    for e in range(2, phi):
+        if pgcd(e, phi) == 1:
+            res.append(e)
+            if maximum is not None and len(res) >= maximum:
+                break
+    return res

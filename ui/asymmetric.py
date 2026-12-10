@@ -32,8 +32,64 @@ def _controles(p, q, e):
     return res
 
 
+@st.cache_data(show_spinner=False)
+def _partenaires(x):
+    return rsa.partenaires_valides(x, PHI_MAX)
+
+
+def _appliquer(cle_etat, cle_widget):
+    st.session_state[cle_etat] = st.session_state[cle_widget]
+
+
+def _apercu(valeurs, n=60):
+    txt = ", ".join(map(str, valeurs[:n]))
+    return txt + (" …" if len(valeurs) > n else "")
+
+
+def _aide():
+    """Suggestions de valeurs valides pour p, q et e."""
+    ss = st.session_state
+    p, q = ss.get("rsa_p", 61), ss.get("rsa_q", 53)
+    with st.expander("Aide au choix des paramètres"):
+        choix = st.segmented_control("J'ai choisi", ["p", "q", "p et q"], default="p",
+                                     key="rsa_aide") or "p"
+        if choix in ("p", "q"):
+            x = p if choix == "p" else q
+            autre, cle_autre = ("q", "rsa_q") if choix == "p" else ("p", "rsa_p")
+            if not rsa.est_premier(x):
+                st.warning(f"{choix} = {x} n'est pas premier : choisissez d'abord un nombre premier.")
+            elif (x - 1) * 2 > PHI_MAX:
+                st.warning(f"{choix} = {x} est trop grand pour ce simulateur.")
+            else:
+                liste = _partenaires(x)
+                st.markdown(f"**{len(liste)} valeur(s) possible(s) pour {autre}** avec {choix} = {x} "
+                            f"(premier, différent de {choix}, n > 25, φ ≤ {PHI_MAX:,}).")
+                st.code(_apercu(liste), language=None)
+                if liste:
+                    st.selectbox(f"Choisir {autre}", liste[:500], key=f"aide_sel_{autre}")
+                    st.button(f"Utiliser comme {autre}", on_click=_appliquer,
+                              args=(cle_autre, f"aide_sel_{autre}"), key=f"aide_btn_{autre}")
+        else:
+            if not (rsa.est_premier(p) and rsa.est_premier(q) and p != q and p * q > 25):
+                st.warning("Choisissez d'abord deux nombres premiers distincts p et q (n > 25).")
+            elif (p - 1) * (q - 1) > PHI_MAX:
+                st.warning("φ est trop grand pour ce simulateur.")
+            else:
+                phi = (p - 1) * (q - 1)
+                liste = rsa.exposants_valides(phi, 500)
+                complet = len(liste) < 500
+                total = f"{len(liste)} valeur(s)" if complet else "au moins 500 valeurs"
+                st.markdown(f"**e possibles pour φ = {phi}** ({total} : 1 < e < φ et aucun "
+                            "diviseur commun avec φ).")
+                st.code(_apercu(liste), language=None)
+                st.selectbox("Choisir e", liste, key="aide_sel_e")
+                st.button("Utiliser comme e", on_click=_appliquer, args=("rsa_e", "aide_sel_e"),
+                          key="aide_btn_e")
+
+
 def _onglet_cles():
     ss = st.session_state
+    _aide()
     c = st.columns(3)
     p = int(c[0].number_input("p (premier)", 2, value=ss.get("rsa_p", 61), step=1))
     q = int(c[1].number_input("q (premier)", 2, value=ss.get("rsa_q", 53), step=1))

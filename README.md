@@ -152,7 +152,7 @@ Pour tous les chiffrements de lettres, le texte saisi est d'abord normalisé : m
 
 ### Famille asymétrique
 
-**RSA.** Trois onglets. *Génération des clés* : on saisit p, q, e ; l'interface affiche les contrôles de validité (p et q premiers et distincts, n > 25, 1 < e < φ, e premier avec φ) puis n, φ, d, la clé publique et la clé privée.
+**RSA.** Trois onglets. *Génération des clés* : on saisit p, q, e ; un volet *Aide au choix des paramètres* propose toutes les valeurs valides (q si p est choisi, p si q est choisi, puis les exposants e valides pour φ ; un bouton applique la valeur choisie) ; l'interface affiche ensuite les contrôles de validité (p et q premiers et distincts, n > 25, 1 < e < φ, e premier avec φ) puis n, φ, d, la clé publique et la clé privée.
 
 ![Clés RSA](docs/rsa_cles.png)
 
