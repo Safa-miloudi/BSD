@@ -1,0 +1,64 @@
+49 suspects comparés, seuil : score > 0.60
+
+Rang  Clé            Score  Résultat
+   1  CORIANDRE     0.8176  COUPABLE
+   2  GINGEMBRE     0.3938  écarté (carnet, team 13)
+   3  NOYER         0.3605  écarté
+   4  CHENE         0.3445  écarté
+   5  SEQUOIA       0.3439  écarté
+   6  MELEZE        0.3343  écarté
+   7  GLYCINE       0.3325  écarté
+   8  ANIS          0.3318  écarté
+   9  CYPRES        0.3312  écarté
+  10  ORCHIDEE      0.3126  écarté (carnet, team 35)
+  11  SAFRAN        0.3107  écarté (carnet, team 2)
+  12  MUSCADE       0.3107  écarté
+  13  FIGUIER       0.3101  écarté
+  14  POIVRIER      0.3063  écarté
+  15  ERABLE        0.3057  écarté
+  16  PLATANE       0.3037  écarté
+  17  JASMIN        0.3015  écarté
+  18  PIVOINE       0.2991  écarté
+  19  MIMOSA        0.2969  écarté
+  20  PEUPLIER      0.2967  écarté
+  21  BASILIC       0.2961  écarté
+  22  HETRE         0.2959  écarté
+  23  MYRTILLE      0.2947  écarté
+  24  FRAMBOISE     0.2916  écarté
+  25  CERISIER      0.2898  écarté
+  26  PIMENT        0.2884  écarté
+  27  ROMARIN       0.2860  écarté
+  28  LILAS         0.2846  écarté
+  29  BAMBOU        0.2800  écarté
+  30  BOULEAU       0.2783  écarté
+  31  FUSAIN        0.2783  écarté
+  32  CITRON        0.2738  écarté
+  33  TAMARIN       0.2733  écarté
+  34  MENTHE        0.2723  écarté
+  35  VANILLE       0.2709  écarté
+  36  TILLEUL       0.2687  écarté
+  37  CANNELLE      0.2670  écarté
+  38  AMANDE        0.2654  écarté
+  39  COTON         0.2635  écarté
+  40  SAPIN         0.2612  écarté
+  41  CUMIN         0.2598  écarté
+  42  ORANGER       0.2589  écarté
+  43  TULIPE        0.2571  écarté (carnet, team 33)
+  44  NOISETTE      0.2545  écarté
+  45  EBENE         0.2458  écarté
+  46  PECHER        0.2423  écarté
+  47  ACACIA        0.2361  écarté
+  48  LAVANDE       0.2275  écarté (carnet, team 10)
+  49  OLIVIER       0.2258  écarté
+
+Verdict : COUPABLE
+Clé de Vigenère : CORIANDRE
+
+Texte déchiffré :
+VOUS AVEZ EU DU FLAIR. DOMMAGE QUE LE SUJET
+AIT DEJA ETE CHANGE. LE CODE EST CROISSANT.
+
+Annotation : rotation -36 degrés, fenêtre (x, y, l, h) = (104, 232, 150, 150)
+Image : docs/tp4_empreinte_annotee.png
+
+Réponse à saisir sur la plateforme : CROISSANT
