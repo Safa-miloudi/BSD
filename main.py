@@ -371,6 +371,7 @@ def main():
         print("9. RSA break (factor n)")
         print("10. SHA-256 (text, file, comparison)")
         print("11. SHA-256 password brute force")
+        print("12. TP4: fingerprint investigation")
         print("0. Exit")
 
         choice = input("\nChoose a cipher: ").strip()
@@ -380,7 +381,7 @@ def main():
             print("Goodbye!")
             break
 
-        if choice not in [str(i) for i in range(1, 12)]:
+        if choice not in [str(i) for i in range(1, 13)]:
 
             print("Invalid choice.")
             continue
@@ -401,6 +402,18 @@ def main():
         if choice == "6":
 
             automatic_key_length_interface()
+            continue
+
+        # ==================================
+        # TP4 : FINGERPRINT INVESTIGATION
+        # ==================================
+
+        if choice == "12":
+
+            # Imported here so TP1-TP3 still run without OpenCV
+            from challenges.tp4_challenge import main as tp4_main
+
+            tp4_main()
             continue
 
         # ==================================

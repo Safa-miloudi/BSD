@@ -11,6 +11,7 @@ from ui.home import page_home                                     # noqa: E402
 from ui import symmetric as sym                                   # noqa: E402
 from ui.asymmetric import page_rsa                                # noqa: E402
 from ui.hashing_page import page_sha                              # noqa: E402
+from ui.biometrie import page_biometrie                           # noqa: E402
 
 inject_css()
 
@@ -34,6 +35,9 @@ MENU = {
     ],
     "Intégrité et hachage": [
         P(page_sha, "SHA-256", "sha-256"),
+    ],
+    "Biométrie": [
+        P(page_biometrie, "Empreintes digitales", "empreintes"),
     ],
 }
 

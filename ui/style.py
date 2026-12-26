@@ -15,6 +15,7 @@ CSS = """
 .cb-asym  {--acc: #7a4e8c;}
 .cb-hash  {--acc: #a8661f;}
 .cb-home  {--acc: #2e7d5b;}
+.cb-bio   {--acc: #9a3b4a;}
 
 .cb-hero {background: #ffffff; border: 1px solid #e2ddd2; border-left: 4px solid var(--acc);
           border-radius: 10px; padding: 1.2rem 1.5rem; margin-bottom: 1.3rem;}

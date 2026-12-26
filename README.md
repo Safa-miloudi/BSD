@@ -1,7 +1,7 @@
 # CryptoBox — Rapport et guide d'utilisation
 
 Cours : Biométrie et Sécurisation des Données (BSD), Faculté d'Informatique, USTHB.
-Projet : groupe 33, TP1 à TP3.
+Projet : groupe 33, TP1 à TP4.
 
 Ce document est écrit pour être lu sans connaître le module. Il présente d'abord le contenu du projet, puis l'interface, puis la théorie de chaque algorithme, et enfin ce qui a été réalisé dans chaque TP.
 
@@ -57,8 +57,8 @@ Règle du projet : les algorithmes sont codés à la main, sans bibliothèque de
 ```text
 BSD/
 ├── app.py                       Point d'entrée de l'interface web (navigation par famille)
-├── main.py                      Menu en console (TP1, TP2 et TP3)
-├── requirements.txt             Dépendance de l'interface : Streamlit
+├── main.py                      Menu en console (TP1 à TP4)
+├── requirements.txt             Dépendances : Streamlit (interface), OpenCV (TP4)
 ├── .streamlit/config.toml       Thème clair de l'interface
 ├── ciphers/                     Les algorithmes de chiffrement
 │   ├── caesar.py                César : chiffrer, déchiffrer, force brute
@@ -71,6 +71,11 @@ BSD/
 ├── utils/
 │   ├── text_normalizer.py       Majuscules, suppression des accents
 │   └── hashing.py               SHA-256 : texte, fichier, comparaison, force brute
+├── fingerprint/                 TP4 : reconnaissance d'empreintes
+│   ├── matcher.py               Chargement, score (code de l'enseignant), localisation
+│   ├── investigation.py         Classement, seuil, déchiffrement, annotation
+│   ├── carnet.py                Empreintes ajoutées depuis l'interface
+│   └── images/                  trace.png et suspects/ (une image par clé)
 ├── ui/                          Pages de l'interface (aucun calcul cryptographique ici)
 │   ├── style.py                 Thème, bandeaux, tableaux, aides communes
 │   ├── home.py                  Tableau de bord
@@ -78,13 +83,15 @@ BSD/
 │   │                            Cryptanalyse de Vigenère, Chaînage de couches
 │   ├── asymmetric.py            Page RSA
 │   ├── hashing_page.py          Page SHA-256
+│   ├── biometrie.py             Page Empreintes digitales (TP4)
 │   └── selftest.py              Diagnostic des exemples de référence (masqué par défaut)
 ├── challenges/                  Scripts qui résolvent les sujets du groupe 33
 │   ├── tp1_challenge.py         Message à trois couches
 │   ├── tp2_challenge.py         Vigenère, casseur, bonus
-│   └── tp3_challenge.py         RSA, casse RSA, mot de passe
-├── tests/                       43 tests unitaires
-└── docs/                        Captures d'écran et sortie du challenge TP3
+│   ├── tp3_challenge.py         RSA, casse RSA, mot de passe
+│   └── tp4_challenge.py         Enquête : empreintes et Vigenère
+├── tests/                       58 tests unitaires
+└── docs/                        Captures d'écran et sorties des challenges TP3 et TP4
 ```
 
 **Rôle de chaque dossier.**
@@ -103,12 +110,13 @@ Cette séparation permet de tester les algorithmes sans l'interface, et de chang
 ## 3. Installation et lancement
 
 ```bash
-pip install -r requirements.txt        # uniquement pour l'interface (Streamlit 1.40 ou plus)
+pip install -r requirements.txt        # Streamlit (interface) et OpenCV (TP4)
 streamlit run app.py                   # interface graphique (recommandée)
-python main.py                         # menu console (TP1, TP2 et TP3)
+python main.py                         # menu console (TP1 à TP4)
 python -m challenges.tp2_challenge     # résout le sujet TP2
 python -m challenges.tp3_challenge     # résout le sujet TP3
-python -m unittest discover -v         # lance les 43 tests
+python -m challenges.tp4_challenge     # résout le sujet TP4
+python -m unittest discover -v         # lance les 58 tests
 ```
 
 Pour afficher la page de diagnostic masquée (exemples de référence attendu / obtenu) :
@@ -399,9 +407,174 @@ Sortie complète : `docs/tp3_challenge_output.txt`. Script : `challenges/tp3_cha
 
 ---
 
+### TP4 · Enquête : empreintes digitales et Vigenère
+
+**Objectif.** Le sujet de l'interro a fuité et une clé USB porte une trace de doigt. Il faut retrouver son propriétaire parmi les empreintes de la promo. Sa clé ouvre alors un message chiffré avec Vigenère, qui contient le code à saisir.
+
+**Résultat (groupe 33).** Coupable : **CORIANDRE** (score 0,8176). Code : **CROISSANT**.
+
+#### Principe de la reconnaissance
+
+La trace (`fingerprint/images/trace.png`, 300 × 300, niveaux de gris) n'est qu'un morceau de doigt, tourné, flou et troué. Les empreintes complètes (440 × 632) sont dans `fingerprint/images/suspects/`, et chaque nom de fichier est la clé du suspect. On cherche, sur chaque empreinte, l'endroit qui ressemble le plus au centre de la trace. Il s'agit d'une **comparaison d'images** (*template matching*) et non d'une comparaison de minuties comme dans les vrais systèmes biométriques.
+
+C'est une **identification** (1 contre N) et non une vérification (1 contre 1).
+
+#### L'algorithme OpenCV
+
+Le code de l'enseignant est reproduit à l'identique dans `fingerprint/matcher.py` (fonction `score`).
+
+1. Les images sont lues en niveaux de gris avec `cv2.imread(fichier, 0)`.
+2. La trace et l'empreinte sont réduites de 50 % (150 × 150 et 220 × 316). Le calcul est plus rapide et le bruit fin est atténué.
+3. Pour chaque angle, la trace réduite est tournée.
+4. On découpe la partie centrale de l'image tournée : c'est le gabarit.
+5. `cv2.matchTemplate` fait glisser ce gabarit sur toute l'empreinte et calcule une ressemblance à chaque position.
+6. On garde la plus grande valeur, toutes positions et tous angles confondus.
+
+#### La formule TM_CCOEFF_NORMED
+
+Soit $T$ le gabarit de taille $w \times h$ et $I$ l'empreinte. On retire à chacun sa moyenne :
+
+$$T'(x',y') = T(x',y') - \frac{1}{wh}\sum_{u,v} T(u,v)$$
+
+$$I'_{x,y}(x',y') = I(x+x',\,y+y') - \frac{1}{wh}\sum_{u,v} I(x+u,\,y+v)$$
+
+Le score à la position $(x, y)$ est :
+
+$$R(x,y) = \frac{\sum_{x',y'} T'(x',y')\, I'_{x,y}(x',y')}{\sqrt{\sum_{x',y'} T'(x',y')^2 \; \sum_{x',y'} I'_{x,y}(x',y')^2}}$$
+
+C'est un coefficient de corrélation, compris entre $-1$ et $1$. La valeur 1 signifie que les deux zones varient exactement de la même façon, et 0 qu'il n'y a pas de lien linéaire. Retirer la moyenne compense un changement de luminosité, et diviser par les normes compense un changement de contraste. C'est utile ici, car la trace est grise et pâle alors que les empreintes sont très contrastées.
+
+Le score final est $\displaystyle S = \max_{\theta \in \{-60,-57,\dots,60\}} \; \max_{x,y} R_\theta(x,y)$.
+
+#### La rotation
+
+La trace n'est pas droite et `matchTemplate` ne gère pas la rotation. On essaie donc les 41 angles de −60° à +60°, par pas de 3°, autour du centre de l'image (`getRotationMatrix2D`, puis `warpAffine`). `BORDER_REPLICATE` recopie les pixels du bord dans les coins vides, ce qui évite d'introduire des triangles noirs.
+
+#### La région centrale
+
+`r[h//4:3*h//4, w//4:3*w//4]` garde la moitié centrale dans chaque direction, soit 75 × 75 pixels de l'image réduite (un quart de sa surface). Cela écarte le fond gris de la clé USB et les coins recopiés par la rotation, qui fausseraient le score.
+
+#### Le seuil 0,60
+
+Il est fixé par l'énoncé : un suspect est retenu seulement si **score > 0,60**. Un seuil trop bas accuse des innocents, un seuil trop haut laisse échapper le coupable. Ici il tombe largement entre le coupable (0,8176) et le meilleur des autres (0,3938). Si aucun score ne le dépassait, la réponse serait `INCONNU`. Si plusieurs le dépassaient, le programme les signalerait tous et ne déchiffrerait rien.
+
+#### Tableau de tous les scores
+
+49 empreintes comparées, avec OpenCV 5.0.0.
+
+| Rang | Clé | Score | Résultat |
+|---:|---|---:|---|
+| 1 | **CORIANDRE** | 0.8176 | **coupable** |
+| 2 | GINGEMBRE (carnet, team 13) | 0.3938 | écarté |
+| 3 | NOYER | 0.3605 | écarté |
+| 4 | CHENE | 0.3445 | écarté |
+| 5 | SEQUOIA | 0.3439 | écarté |
+| 6 | MELEZE | 0.3343 | écarté |
+| 7 | GLYCINE | 0.3325 | écarté |
+| 8 | ANIS | 0.3318 | écarté |
+| 9 | CYPRES | 0.3312 | écarté |
+| 10 | ORCHIDEE (carnet, team 35) | 0.3126 | écarté |
+| 11 | SAFRAN (carnet, team 2) | 0.3107 | écarté |
+| 12 | MUSCADE | 0.3107 | écarté |
+| 13 | FIGUIER | 0.3101 | écarté |
+| 14 | POIVRIER | 0.3063 | écarté |
+| 15 | ERABLE | 0.3057 | écarté |
+| 16 | PLATANE | 0.3037 | écarté |
+| 17 | JASMIN | 0.3015 | écarté |
+| 18 | PIVOINE | 0.2991 | écarté |
+| 19 | MIMOSA | 0.2969 | écarté |
+| 20 | PEUPLIER | 0.2967 | écarté |
+| 21 | BASILIC | 0.2961 | écarté |
+| 22 | HETRE | 0.2959 | écarté |
+| 23 | MYRTILLE | 0.2947 | écarté |
+| 24 | FRAMBOISE | 0.2916 | écarté |
+| 25 | CERISIER | 0.2898 | écarté |
+| 26 | PIMENT | 0.2884 | écarté |
+| 27 | ROMARIN | 0.2860 | écarté |
+| 28 | LILAS | 0.2846 | écarté |
+| 29 | BAMBOU | 0.2800 | écarté |
+| 30 | BOULEAU | 0.2783 | écarté |
+| 31 | FUSAIN | 0.2783 | écarté |
+| 32 | CITRON | 0.2738 | écarté |
+| 33 | TAMARIN | 0.2733 | écarté |
+| 34 | MENTHE | 0.2723 | écarté |
+| 35 | VANILLE | 0.2709 | écarté |
+| 36 | TILLEUL | 0.2687 | écarté |
+| 37 | CANNELLE | 0.2670 | écarté |
+| 38 | AMANDE | 0.2654 | écarté |
+| 39 | COTON | 0.2635 | écarté |
+| 40 | SAPIN | 0.2612 | écarté |
+| 41 | CUMIN | 0.2598 | écarté |
+| 42 | ORANGER | 0.2589 | écarté |
+| 43 | TULIPE (carnet, team 33) | 0.2571 | écarté |
+| 44 | NOISETTE | 0.2545 | écarté |
+| 45 | EBENE | 0.2458 | écarté |
+| 46 | PECHER | 0.2423 | écarté |
+| 47 | ACACIA | 0.2361 | écarté |
+| 48 | LAVANDE (carnet, team 10) | 0.2275 | écarté |
+| 49 | OLIVIER | 0.2258 | écarté |
+
+Avec OpenCV 4.14.0, les premiers scores diffèrent de moins de 0,001 (CORIANDRE : 0,8175) et la conclusion est la même.
+
+#### Le déchiffrement
+
+La clé est le nom du suspect retenu. Le programme réutilise `decrypt` de `ciphers/vigenere.py` : $P_i = (C_i - K_i) \bmod 26$. La clé n'avance que sur les lettres ; les espaces, les points et les retours à la ligne sont conservés.
+
+Message volé :
+
+```text
+XCLA AIHQ IW RL NLNLI. HQADIGR TLI NS JCJRW
+RMV RVRA RWV GJOEOE. YH TSFS VAT PUFMUGRVT.
+```
+
+Texte déchiffré avec `CORIANDRE` :
+
+```text
+VOUS AVEZ EU DU FLAIR. DOMMAGE QUE LE SUJET
+AIT DEJA ETE CHANGE. LE CODE EST CROISSANT.
+```
+
+Le code est extrait après « LE CODE EST ». **Réponse à saisir : `CROISSANT`.**
+
+#### Le piège rencontré : le faux jumeau
+
+Ce n'est pas un **faux doigt** : un suspect dépasse nettement le seuil, donc la trace appartient à quelqu'un de la promo.
+
+Le piège est celui de la ressemblance à l'œil. **GINGEMBRE**, présent dans notre carnet, et **NOYER** ont la même allure générale que CORIANDRE : des crêtes en boucle avec un cœur près du centre. Se fier au regard pourrait désigner le mauvais suspect. Les scores les séparent : 0,3938 pour GINGEMBRE, le deuxième, contre 0,8176 pour CORIANDRE. Une forme générale semblable ne suffit pas, il faut que le détail des crêtes coïncide. Dans nos données, aucun faux jumeau n'a un score *proche* de celui du coupable.
+
+#### Bonus : empreinte du coupable annotée
+
+![Empreinte CORIANDRE annotée](docs/tp4_empreinte_annotee.png)
+
+- **Rectangle rouge** : la zone de 150 × 150 pixels, coin supérieur gauche (104, 232), où le centre de la trace correspond le mieux.
+- **Cadre bleu** : l'emplacement estimé de toute l'image de la trace (300 × 300), fond compris. Il peut donc déborder du doigt.
+- **Rotation** : il faut tourner la trace de −36° (36° dans le sens horaire) pour la réaligner, à la précision du pas de 3°.
+
+La position et l'angle viennent du meilleur résultat de l'algorithme (`localiser`, même boucle que `score`). Rien n'est placé à la main.
+
+#### Page « Empreintes digitales » de l'interface
+
+`streamlit run app.py`, puis **Biométrie > Empreintes digitales**.
+
+- **Enquête** : trace du groupe ou trace téléversée, classement complet, choix du suspect, zone trouvée, puis déchiffrement. L'option 360° est hors consigne.
+- **Mon carnet** : ajout d'une empreinte avec sa clé et une description, ou suppression. Les ajouts vont dans `fingerprint/images/carnet/`, sur la machine qui exécute l'application, sans toucher aux 49 empreintes du TP.
+
+Aucun score au-dessus du seuil signale un faux doigt. Plusieurs au-dessus signalent un doute (faux jumeau possible). Le deuxième score est toujours affiché comme sosie le plus proche.
+
+#### Exécution
+
+```bash
+pip install -r requirements.txt
+python -m challenges.tp4_challenge    # ou l'option 12 de python main.py
+```
+
+Le programme affiche le classement, le verdict, le texte et la réponse, puis régénère l'image annotée. Sortie complète : `docs/tp4_challenge_output.txt`.
+
+---
+
 ## 7. Tests
 
-`python -m unittest discover -v` exécute 43 tests : exemples de chaque énoncé, normalisation (accents, Œ, minuscules), clés invalides, casseur Vigenère, casse RSA, comparaison de fichiers et recherche de mot de passe.
+`python -m unittest discover -v` exécute 58 tests : exemples de chaque énoncé, normalisation (accents, Œ, minuscules), clés invalides, casseur Vigenère, casse RSA, comparaison de fichiers, recherche de mot de passe, et pour le TP4 : chargement des images, score, seuil, verdicts INCONNU et AMBIGU, déchiffrement.
 
 ---
 
