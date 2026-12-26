@@ -39,6 +39,25 @@ class TestChargement(unittest.TestCase):
             verifier_dimensions(bruit(1), bruit(2, (80, 80)))
 
 
+class TestCasLimites(unittest.TestCase):
+
+    def test_images_refusees(self):
+        for trace in (np.full((300, 300), 128, np.uint8), np.zeros((1, 1), np.uint8)):
+            with self.assertRaises(ValueError):
+                verifier_dimensions(trace, bruit(1))
+
+    def test_carnet_corrompu(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "carnet.json").write_text("{abime", encoding="utf-8")
+            self.assertEqual(carnet.descriptions(Path(d)), {})
+
+    def test_mode_360_retrouve_le_coupable(self):
+        trace = charger_image(DOSSIER / "trace.png")
+        empreinte = charger_image(DOSSIER / "suspects" / "CORIANDRE.png")
+        info = localiser(trace, empreinte, range(-180, 180, 3))
+        self.assertEqual(info["angle"], -36)
+
+
 class TestScore(unittest.TestCase):
 
     def test_morceau_de_la_meme_image(self):

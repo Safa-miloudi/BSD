@@ -31,7 +31,11 @@ def comparer(octets, fichiers, tour_complet):
     return resultats, erreurs
 
 
-def diagnostic(resultats):
+def diagnostic(resultats, tour_complet):
+    if tour_complet:
+        st.info("Mode 360° exploratoire : aucun verdict officiel. "
+                "Désactivez-le pour obtenir la réponse du TP.")
+        return
     cle, score = resultats[0][0], resultats[0][2]["score"]
     retenus = [r[0] for r in resultats if r[2]["score"] > SEUIL]
     voisin = ""
@@ -48,7 +52,7 @@ def diagnostic(resultats):
         st.warning(f"Coupable selon la règle : {cle} ({score:.4f}), mais de justesse. "
                    "Vérifiez la zone." + voisin)
     else:
-        st.success(f"Coupable : {cle} ({score:.4f}). Faux jumeau écarté." + voisin)
+        st.success(f"Coupable : {cle} ({score:.4f}). Un seul score dépasse le seuil." + voisin)
 
 
 def examiner(trace, chemin, info):
@@ -92,9 +96,7 @@ def onglet_enquete():
     if not resultats:
         st.error("Aucune empreinte comparable.")
         return
-    if tour:
-        st.info("Mode 360° : ces scores ne sont pas ceux de la consigne du TP.")
-    diagnostic(resultats)
+    diagnostic(resultats, tour)
 
     perso = carnet.descriptions()
     tableau([{"Rang": i, "Clé": c, "Score": round(r["score"], 4), "Rotation (°)": r["angle"],
@@ -122,7 +124,7 @@ def onglet_enquete():
         st.markdown(f"**Texte déchiffré avec la clé {cle}**")
         st.code(texte, language=None)
         code = extraire_code(texte)
-        if code and info["score"] > SEUIL:
+        if code and info["score"] > SEUIL and not tour:
             st.success(f"Code à saisir : {code}")
 
 

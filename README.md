@@ -90,7 +90,7 @@ BSD/
 │   ├── tp2_challenge.py         Vigenère, casseur, bonus
 │   ├── tp3_challenge.py         RSA, casse RSA, mot de passe
 │   └── tp4_challenge.py         Enquête : empreintes et Vigenère
-├── tests/                       58 tests unitaires
+├── tests/                       61 tests unitaires
 └── docs/                        Captures d'écran et sorties des challenges TP3 et TP4
 ```
 
@@ -116,7 +116,7 @@ python main.py                         # menu console (TP1 à TP4)
 python -m challenges.tp2_challenge     # résout le sujet TP2
 python -m challenges.tp3_challenge     # résout le sujet TP3
 python -m challenges.tp4_challenge     # résout le sujet TP4
-python -m unittest discover -v         # lance les 58 tests
+python -m unittest discover -v         # lance les 61 tests
 ```
 
 Pour afficher la page de diagnostic masquée (exemples de référence attendu / obtenu) :
@@ -561,6 +561,45 @@ La position et l'angle viennent du meilleur résultat de l'algorithme (`localise
 
 Aucun score au-dessus du seuil signale un faux doigt. Plusieurs au-dessus signalent un doute (faux jumeau possible). Le deuxième score est toujours affiché comme sosie le plus proche.
 
+##### Captures d'écran
+
+Verdict et classement (le tableau complet des 49 scores est plus haut) :
+
+![Classement des suspects](docs/tp4_classement.png)
+
+Suspect choisi et zone trouvée :
+
+![Zone de la trace sur CORIANDRE](docs/tp4_zone.png)
+
+Déchiffrement avec la clé du coupable :
+
+![Déchiffrement Vigenère](docs/tp4_dechiffrement.png)
+
+Carnet, avec une entrée de démonstration (`ESSAI`, supprimée ensuite) :
+
+![Ajout au carnet](docs/tp4_carnet.png)
+
+##### Recherche sur 360° (hors consigne)
+
+L'option essaie 120 angles (de −180° à +177°, pas de 3°) au lieu de 41. Sur la trace du groupe, les trois premiers (CORIANDRE, GINGEMBRE, NOYER) gardent les mêmes scores et les mêmes angles. La réponse rendue repose sur la consigne (−60° à +60°) : en mode 360°, l'interface n'affiche ni verdict ni code officiel. Essayer plus d'angles ne peut qu'augmenter ou conserver chaque score maximal, donc aussi le risque de faux positif ; le seuil 0,60 n'a été donné que pour la plage officielle.
+
+Les images uniformes ou trop petites sont refusées : sans contraste, la corrélation peut valoir 1,0 et désigner un faux coupable.
+
+#### Difficultés rencontrées
+
+- **Le fond gris de la clé** : il fausserait le score. Seul le centre de la trace est comparé.
+- **La trace tournée** : il faut essayer les angles un à un (meilleur à −36°).
+- **Le faux jumeau** : GINGEMBRE et NOYER ressemblent à CORIANDRE à l'œil ; seul le score les départage.
+- **Les images sans contraste** : une trace uniforme obtenait 1,0. Elles sont maintenant refusées, comme les images trop petites.
+
+#### Limites
+
+- La comparaison porte sur les pixels, pas sur les minuties : ce n'est pas un système biométrique réel.
+- La consigne ne couvre que −60° à +60° et aucune recherche d'échelle : une trace plus tournée ou prise à une autre taille peut être manquée.
+- Le seuil 0,60 est imposé par l'énoncé. Nous n'avons pas mesuré ses taux de faux positifs et de faux négatifs.
+- Un verdict « faux doigt » signifie seulement qu'aucune empreinte de la base ne dépasse le seuil.
+- Les valeurs varient légèrement selon la version d'OpenCV (0,8176 avec 5.0.0, 0,8175 avec 4.14.0).
+
 #### Exécution
 
 ```bash
@@ -574,7 +613,7 @@ Le programme affiche le classement, le verdict, le texte et la réponse, puis r�
 
 ## 7. Tests
 
-`python -m unittest discover -v` exécute 58 tests : exemples de chaque énoncé, normalisation (accents, Œ, minuscules), clés invalides, casseur Vigenère, casse RSA, comparaison de fichiers, recherche de mot de passe, et pour le TP4 : chargement des images, score, seuil, verdicts INCONNU et AMBIGU, déchiffrement.
+`python -m unittest discover -v` exécute 61 tests : exemples de chaque énoncé, normalisation (accents, Œ, minuscules), clés invalides, casseur Vigenère, casse RSA, comparaison de fichiers, recherche de mot de passe, et pour le TP4 : chargement des images, score, seuil, verdicts INCONNU et AMBIGU, déchiffrement.
 
 ---
 

@@ -22,6 +22,12 @@ def verifier_dimensions(trace, empreinte):
 
     On signale le problème sans jamais modifier l'algorithme.
     """
+    if min(trace.shape) < 8 or min(empreinte.shape) < 8:
+        raise ValueError("Image trop petite (8 pixels minimum par côté).")
+    # Sans contraste, TM_CCOEFF_NORMED peut renvoyer 1.0 : faux coupable assuré.
+    th, tw = trace.shape
+    if trace[th//4:3*th//4, tw//4:3*tw//4].std() < 1 or empreinte.std() < 1:
+        raise ValueError("Image sans contraste (uniforme) : comparaison impossible.")
     h, w = cv2.resize(trace, None, fx=0.5, fy=0.5).shape
     H, W = cv2.resize(empreinte, None, fx=0.5, fy=0.5).shape
     gh, gw = 3 * h // 4 - h // 4, 3 * w // 4 - w // 4

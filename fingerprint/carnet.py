@@ -21,10 +21,18 @@ def decoder(octets):
 
 def descriptions(dossier=CARNET):
     fichier = dossier / "carnet.json"
-    return json.loads(fichier.read_text(encoding="utf-8")) if fichier.is_file() else {}
+    try:
+        donnees = json.loads(fichier.read_text(encoding="utf-8"))
+    except (OSError, ValueError):          # absent, illisible ou corrompu
+        return {}
+    return donnees if isinstance(donnees, dict) else {}
 
 
 def _ecrire(donnees, dossier):
+    fichier = dossier / "carnet.json"
+    if fichier.is_file() and not descriptions(dossier):
+        if fichier.read_bytes().strip() != b"{}":   # garder une copie du fichier abîmé
+            fichier.replace(dossier / "carnet.json.bak")
     (dossier / "carnet.json").write_text(
         json.dumps(donnees, ensure_ascii=False, indent=2), encoding="utf-8")
 
